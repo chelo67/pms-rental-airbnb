@@ -30,15 +30,25 @@ export function HeroGallery() {
         <h1 className="mt-2 font-display text-4xl leading-[1.05] tracking-tight text-balance sm:text-5xl lg:text-6xl">
           {tr(property.name)}
         </h1>
-        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm sm:text-base">
-          <p className="text-muted-foreground">{tr(property.tagline)}</p>
-          <a href="#resenas" className="inline-flex items-center gap-1.5 font-medium">
-            <Star className="size-4 fill-star text-star" aria-hidden />
-            {rating.score.toFixed(1)}
-            <span className="font-normal text-muted-foreground underline underline-offset-4">
-              {t.hero.reviewsCount(rating.count)}
-            </span>
-          </a>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm sm:text-base">
+            <p className="text-muted-foreground">{tr(property.tagline)}</p>
+            <a href="#resenas" className="inline-flex items-center gap-1.5 font-medium">
+              <Star className="size-4 fill-star text-star" aria-hidden />
+              {rating.score.toFixed(1)}
+              <span className="font-normal text-muted-foreground underline underline-offset-4">
+                {t.hero.reviewsCount(rating.count)}
+              </span>
+            </a>
+          </div>
+          <button
+            type="button"
+            onClick={() => setVideoOpen(true)}
+            className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+          >
+            <Play className="size-4 fill-current" aria-hidden />
+            {t.hero.watchVideo}
+          </button>
         </div>
       </div>
 

@@ -28,4 +28,19 @@ describe("App routing", () => {
     expect(ptButton).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("link", { name: "Localização" })).toBeInTheDocument();
   });
+
+  it("opens the video modal when clicking the video tour button", () => {
+    render(
+      <Providers>
+        <Page />
+      </Providers>,
+    );
+
+    const videoButtons = screen.getAllByRole("button", {
+      name: /Ver recorrido en video|Ver tour em vídeo/i,
+    });
+    fireEvent.click(videoButtons[0]!);
+
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
 });
