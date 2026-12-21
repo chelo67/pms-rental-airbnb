@@ -25,7 +25,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   // Stored choice is read after hydration so server and first client render match.
   useEffect(() => {
     const stored = window.localStorage.getItem(STORAGE_KEY);
-    if (stored === "es" || stored === "en") setLangState(stored);
+    if (stored === "es" || stored === "en" || stored === "pt") setLangState(stored);
   }, []);
 
   useEffect(() => {

@@ -4,7 +4,7 @@ import { property } from "@/data/property";
 import { useLanguage } from "@/hooks/use-language";
 import { cn } from "@/lib/utils";
 
-const LANGS = ["es", "en"] as const;
+const LANGS = ["es", "en", "pt"] as const;
 
 export function Navbar() {
   const { lang, setLang, t } = useLanguage();
