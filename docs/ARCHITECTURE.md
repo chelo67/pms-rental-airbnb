@@ -99,8 +99,10 @@ El frontend se mantiene en **Next.js 16 (App Router) + React 19 + TypeScript + T
 src/
 ├── app/
 │   ├── (public)/                    # Grupo de rutas públicas (sin chrome del PMS)
-│   │   ├── page.tsx                 # Landing SaaS o propiedad destacada
-│   │   └── p/[slug]/page.tsx        # Landing pública individual por alojamiento
+│   │   ├── page.tsx                 # Landing comercial del PMS SaaS
+│   │   └── p/[slug]/                # Landing pública individual por alojamiento (ej. Loft Botánico)
+│   │       ├── page.tsx
+│   │       └── booking/[token]/page.tsx  # Vista de reserva y Conserje IA por token revocable
 │   ├── (auth)/                      # Login, recuperación, callback OAuth/magic link
 │   │   ├── login/page.tsx
 │   │   └── auth/callback/route.ts
@@ -182,7 +184,7 @@ El sistema es **multi-tenant desde la concepción**, usando aislamiento lógico 
 - **Propagación de `organization_id`**: toda tabla de negocio multi-tenant referencia `organization_id` (directamente o mediante relación verificada con `memberships`) para que las políticas RLS evalúen pertenencia en una única verificación indexada.
 - **Sin `user_metadata` en políticas**: las decisiones de autorización se basan en tablas de membresía (`memberships`) o claims inmutables del servidor (`app_metadata`), nunca en `raw_user_meta_data` editable por el usuario.
 - **Lectura pública acotada**: las tablas públicas de catálogo (propiedades publicadas, fotos, comodidades, reglas, reseñas aprobadas) solo exponen registros marcados como publicados; la disponibilidad pública se expone únicamente como rangos de fechas ocupadas sin PII de huéspedes.
-- **Escrituras sensibles atómicas**: la creación/confirmación de reservas valida solapamientos en PostgreSQL (restricción de exclusión / función transaccional) para evitar condiciones de carrera entre dos huéspedes o entre una reserva directa y una sincronización iCal.
+- **Escrituras sensibles atómicas**: la creación/confirmación de reservas valida solapamientos en PostgreSQL (restricción de exclusión / función transaccional) para evitar condiciones de carrera entre dos huéspedes o entre una reserva directa y una sincronización iCal. Las solicitudes directas nacen en estado `pending` y **no bloquean indefinidamente las fechas** (su expiración o confirmación manual por el anfitrión libera o consolida la disponibilidad).
 
 ---
 
@@ -192,9 +194,9 @@ El sistema es **multi-tenant desde la concepción**, usando aislamiento lógico 
 
 | Área | Ruta | Propósito |
 | :--- | :--- | :--- |
-| **Pública** | `/` | Landing principal del producto SaaS o redirección/showcase de propiedad destacada. |
-| **Pública** | `/p/[slug]` | Landing individual por alojamiento (soporta `?lang=es|en|pt` o preferencia de usuario). *(Extensible en el futuro a dominios personalizados por organización mediante resolución de `Host` en `proxy.ts`)*. |
-| **Pública** | `/p/[slug]/booking/[token]` *(futura)* | Vista acotada de estado de reserva / instrucciones de check-in para el huésped mediante token firmado. |
+| **Pública** | `/` | Landing comercial del PMS SaaS para captación de anfitriones y administradores. |
+| **Pública** | `/p/[slug]` | Landing individual por alojamiento (soporta `?lang=es|en|pt` o preferencia de usuario). *Loft Botánico* se conserva como propiedad de ejemplo en su ruta individual. *(Extensible en el futuro a dominios personalizados por organización mediante resolución de `Host` en `proxy.ts`)*. |
+| **Pública** | `/p/[slug]/booking/[token]` | Vista acotada de estado de reserva, instrucciones de check-in y Conserje IA contextual para el huésped mediante token seguro, sin contraseña, revocable y limitado exclusivamente a esa reserva. |
 | **Auth** | `/login`, `/auth/callback` | Inicio de sesión del personal y anfitriones. |
 | **Privada (PMS)** | `/dashboard` | Vista general operativa (check-ins/outs del día, ocupación, alertas). |
 | **Privada (PMS)** | `/dashboard/properties` | CRUD de alojamientos y sus **unidades** (`/properties/[id]`). |
@@ -207,7 +209,7 @@ El sistema es **multi-tenant desde la concepción**, usando aislamiento lógico 
 
 ### Distribución funcional
 
-- **Área Pública**: consume solo datos públicos de la propiedad/unidad, tarifas vigentes, rangos de fechas bloqueadas (sin PII), formulario de reserva directa (persistiendo solicitud en backend + notificación WhatsApp/email) y el **Conserje IA**.
+- **Área Pública**: consume solo datos públicos de la propiedad/unidad, tarifas vigentes, rangos de fechas bloqueadas (sin PII), formulario de reserva directa (que crea una solicitud en estado `pending` para confirmación manual y coordinación de pago offline vía WhatsApp/transferencia, sin pasarelas de pago online en el MVP) y el **Conserje IA**. En la galería principal (`HeroGallery.tsx`) se mantiene únicamente el botón verde de recorrido en video en el encabezado.
 - **Área Privada**: requiere sesión autenticada + membresía activa; expone todas las operaciones administrativas y operativas filtradas por organización y rol.
 
 ---
@@ -264,7 +266,7 @@ Evolución directa del actual `src/components/AiConcierge.tsx` y `src/lib/concie
 2. **Contexto dinámico por propiedad**:
    - Al recibir una consulta para una propiedad (`propertyId` / `slug`), el Route Handler carga desde Supabase (y caché de corta duración) la ficha de la propiedad: descripción, comodidades, reglas de la casa, horarios de check-in/out, ubicación/transporte y su **base de conocimiento (FAQs) propia**.
 3. **Contexto de reserva (cuando exista acceso válido)**:
-   - Si el huésped accede mediante un enlace/token válido de reserva o sesión autenticada de huésped, el endpoint puede inyectar de forma segura datos específicos de su estadía (fechas, unidad asignada, estado de pago, código/instrucciones de check-in si la reserva está confirmada y dentro de la ventana de ingreso). **Nunca** se expone información de otras reservas ni de otros huéspedes.
+   - El huésped accede mediante un enlace único con **token seguro, sin contraseña**, revocable y limitado exclusivamente a esa reserva (`/p/[slug]/booking/[token]`). Al validar el token en servidor, el endpoint inyecta únicamente los datos de esa estadía (fechas, unidad asignada, estado, instrucciones de check-in si corresponde). **Nunca** se expone información de otras reservas ni de otros huéspedes.
 4. **Soporte multilingüe (`ES` / `EN` / `PT`)**:
    - El cliente envía el idioma activo (`lang`), y el prompt del sistema instruye a OpenAI a responder en ese idioma respetando el tono del alojamiento.
 5. **Historial de conversaciones**:
@@ -285,7 +287,7 @@ Evolución directa del actual `src/components/AiConcierge.tsx` y `src/lib/concie
 | **Airbnb (API oficial)** | Futura / Requiere aprobación de partner | Airbnb no ofrece API pública abierta de reservas/mensajería para cualquier app; requiere programa de Connectivity Partner. Se cubre inicialmente con **iCal** y se abstrae la capa `channel_connections` para conectar API oficial a futuro. |
 | **Booking.com (Connectivity API)** | Futura / Requiere acuerdo oficial | Requiere certificación como Connectivity Partner de Booking.com. Se cubre inicialmente con **iCal** manteniendo el adaptador desacoplado. |
 | **Email transaccional** | Disponible de inmediato (Resend / Postmark / SMTP) | Disparado desde workflows de n8n ante eventos de reserva, recordatorios de check-in y alertas operativas. |
-| **WhatsApp** | Disponible en 2 niveles | **Nivel 1 (actual/inmediato)**: enlaces profundos `https://wa.me/...` prellenados desde el frontend para contacto directo huésped → anfitrión. **Nivel 2 (automatizado)**: WhatsApp Cloud API (Meta) o proveedor conectado vía n8n para confirmaciones automáticas y alertas al personal de limpieza (requiere número verificado y aprobación de plantillas). |
+| **WhatsApp** | MVP: Nivel 1 / Futuro: Nivel 2 | **MVP (inmediato)**: enlaces profundos `https://wa.me/...` prellenados desde el frontend para contacto directo huésped → anfitrión, complementados con notificaciones automáticas por **email mediante n8n**. **Iteración futura**: WhatsApp Cloud API (Meta) para mensajería automatizada. |
 
 ---
 
@@ -344,17 +346,12 @@ Evolución directa del actual `src/components/AiConcierge.tsx` y `src/lib/concie
 
 ---
 
-## 14. Cuestiones pendientes de definición (para aprobación)
+## 14. Cuestiones definidas y aprobadas (Cierre Fase 2.2)
 
-Antes de pasar a la **Fase 2.3 (Diseño de Base de Datos en Supabase)**, conviene confirmar los siguientes puntos de producto/operación:
+Todas las definiciones clave de producto y arquitectura para iniciar la **Fase 2.3 (Diseño de Base de Datos en Supabase)** quedaron **resueltas y aprobadas**:
 
-1. **Modelo de reserva directa en la landing pública**:
-   - ¿La reserva directa en `/p/[slug]` creará una **solicitud pendiente (`pending`)** que el anfitrión confirma luego manualmente (manteniendo el flujo actual de coordinación de pago por WhatsApp/transferencia), o se contempla cobro online automático (Stripe / Mercado Pago) en esta primera etapa?
-2. **Comportamiento de la ruta raíz `/`**:
-   - En producción SaaS, ¿`/` mostrará la **landing comercial del PMS SaaS** (para captar anfitriones) mientras las propiedades viven en `/p/[slug]`, o seguirá mostrando una propiedad principal mientras se desarrolla el panel?
-3. **Botón de video duplicado en `HeroGallery.tsx`**:
-   - Detectado en la Fase 2.1: ¿se mantiene únicamente el botón verde en el encabezado o también el botón overlay sobre la imagen?
-4. **Acceso del huésped al Conserje IA con contexto de reserva**:
-   - ¿El huésped accederá a sus instrucciones de check-in y conserje personalizado mediante un **enlace único con token** (`/p/[slug]/booking/[token]`) enviado por email/WhatsApp, sin necesidad de crear contraseña?
-5. **Alcance inicial de canales en Fase 3/4**:
-   - Confirmar si en la primera versión productiva WhatsApp funcionará con enlace directo `wa.me` + alertas por email desde n8n, dejando WhatsApp Cloud API para una iteración posterior.
+1. **Reserva directa (`[RESUELTO]`):** En el MVP se implementará una solicitud de reserva con estado `pending`, que el anfitrión confirmará manualmente después de revisar la disponibilidad y coordinar el pago por WhatsApp, transferencia u otro medio offline. No se incorporarán pasarelas de pago online en esta primera etapa. Las solicitudes pendientes no bloquearán indefinidamente las fechas.
+2. **Ruta raíz `/` (`[RESUELTO]`):** Será la landing comercial del PMS SaaS. Las páginas individuales de los alojamientos estarán disponibles en `/p/[slug]`. La landing actual del *Loft Botánico* se conservará como propiedad de ejemplo en su ruta individual.
+3. **Botón de video (`[RESUELTO]`):** Se conservará únicamente el botón verde del encabezado de `HeroGallery.tsx` (eliminando el botón overlay duplicado sobre la imagen al refactorizar).
+4. **Acceso del huésped (`[RESUELTO]`):** Se utilizará un enlace único con token seguro, sin contraseña, para acceder a la información de su reserva y al Conserje IA contextual (`/p/[slug]/booking/[token]`). El token podrá revocarse y su acceso estará limitado exclusivamente a esa reserva.
+5. **WhatsApp (`[RESUELTO]`):** En el MVP se utilizarán enlaces `wa.me` para contacto directo y notificaciones automáticas por email mediante n8n. WhatsApp Cloud API quedará para una iteración posterior.
