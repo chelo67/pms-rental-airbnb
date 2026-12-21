@@ -1,0 +1,67 @@
+# FASE 2.1 — Auditoría técnica del frontend
+
+Estamos comenzando la fase de arquitectura técnica de un PMS SaaS para gestión de alojamientos turísticos.
+
+El frontend fue diseñado inicialmente en Lovable, exportado y adaptado a Next.js.
+
+Stack previsto:
+- Next.js
+- TypeScript
+- Supabase (PostgreSQL, Auth y Storage)
+- n8n para automatizaciones
+- OpenAI API para el asistente IA tipo conserje
+- GitHub para control de versiones
+
+## Objetivo
+
+Realizar una auditoría técnica completa del frontend existente para conocer su estructura antes de diseñar la arquitectura del backend y la base de datos.
+
+## Tareas
+
+1. Analizar la estructura completa del proyecto.
+2. Identificar todas las páginas y rutas.
+3. Identificar componentes reutilizables.
+4. Identificar layouts y navegación.
+5. Localizar datos ficticios o hardcodeados.
+6. Identificar modelos de datos utilizados actualmente.
+7. Analizar formularios, calendarios y componentes de reservas.
+8. Identificar funcionalidades de gestión de alojamientos, huéspedes y limpieza.
+9. Identificar la landing pública y sus componentes.
+10. Identificar el asistente IA o chatbot, si existe.
+11. Revisar dependencias y librerías.
+12. Detectar componentes duplicados, inconsistencias o problemas estructurales.
+13. Identificar qué componentes necesitarán conexión futura con Supabase.
+14. Identificar funcionalidades visuales que todavía no tengan lógica implementada.
+
+## Restricciones
+
+- NO modificar archivos.
+- NO eliminar componentes.
+- NO instalar dependencias.
+- NO conectar servicios externos.
+- NO crear tablas ni bases de datos.
+- NO alterar el diseño visual.
+- NO realizar refactorizaciones.
+
+Esta tarea es exclusivamente de análisis.
+
+## Entregables
+
+Crear un documento:
+
+`docs/PHASE_2_1_FRONTEND_AUDIT.md`
+
+Debe contener:
+
+- Estructura del proyecto.
+- Listado de páginas y rutas.
+- Listado de componentes principales.
+- Modelos de datos detectados.
+- Datos ficticios identificados.
+- Dependencias relevantes.
+- Funcionalidades implementadas visualmente.
+- Funcionalidades pendientes de lógica.
+- Problemas técnicos encontrados.
+- Recomendaciones para la futura integración con backend.
+
+Al finalizar, presentar un resumen de los hallazgos y esperar aprobación antes de realizar cualquier modificación.
