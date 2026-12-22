@@ -45,6 +45,12 @@ export default async function DashboardPage() {
           </div>
           <div className="flex items-center gap-3">
             <Link
+              href="/dashboard/properties"
+              className="text-sm font-medium text-foreground hover:opacity-80 transition-opacity"
+            >
+              Propiedades
+            </Link>
+            <Link
               href="/"
               className="text-sm text-muted-foreground hover:text-foreground transition-colors hidden sm:inline"
             >
@@ -131,13 +137,17 @@ export default async function DashboardPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="font-display text-xl font-medium">Próximos módulos</CardTitle>
+            <CardTitle className="font-display text-xl font-medium">Propiedades y unidades</CardTitle>
             <CardDescription>
-              La autenticación y el aislamiento multi-tenant ya están listos. Los módulos de
-              propiedades, unidades, reservas, calendario y operaciones se habilitarán en las
-              próximas fases.
+              Cargá tus propiedades, descripciones multilingües ES/EN/PT, unidades reservables,
+              amenidades, reglas y fotografías.
             </CardDescription>
           </CardHeader>
+          <CardContent>
+            <Button asChild>
+              <Link href="/dashboard/properties">Ir a propiedades</Link>
+            </Button>
+          </CardContent>
         </Card>
       </main>
     </div>
