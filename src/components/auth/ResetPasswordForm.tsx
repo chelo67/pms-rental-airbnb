@@ -2,9 +2,9 @@
 
 import { useActionState } from "react";
 
+import { PasswordInput } from "@/components/auth/PasswordInput";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { resetPasswordAction, type AuthActionState } from "@/lib/auth/actions";
 
@@ -23,10 +23,9 @@ export function ResetPasswordForm() {
 
       <div className="space-y-2">
         <Label htmlFor="password">Nueva contraseña</Label>
-        <Input
+        <PasswordInput
           id="password"
           name="password"
-          type="password"
           autoComplete="new-password"
           placeholder="Mínimo 8 caracteres"
           required
@@ -37,10 +36,9 @@ export function ResetPasswordForm() {
 
       <div className="space-y-2">
         <Label htmlFor="confirmPassword">Confirmar nueva contraseña</Label>
-        <Input
+        <PasswordInput
           id="confirmPassword"
           name="confirmPassword"
-          type="password"
           autoComplete="new-password"
           placeholder="Repetí la contraseña"
           required
