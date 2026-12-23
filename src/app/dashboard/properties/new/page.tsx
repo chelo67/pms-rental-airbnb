@@ -1,13 +1,21 @@
+import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { PropertyForm } from "@/components/properties/PropertyForm";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { signOutAction } from "@/lib/auth/actions";
 import { getAuthContext } from "@/lib/auth/session";
 import { createPropertyAction } from "@/lib/properties/actions";
 import { canManageProperties } from "@/lib/properties/validation";
+
+const ROLE_LABELS: Record<string, string> = {
+  owner: "Owner (Propietario)",
+  admin: "Admin",
+  manager: "Manager",
+  housekeeping: "Limpieza",
+  maintenance: "Mantenimiento",
+};
 
 export default async function NewPropertyPage() {
   const context = await getAuthContext();
@@ -21,48 +29,39 @@ export default async function NewPropertyPage() {
     redirect("/dashboard/properties");
   }
 
-  const org = context.activeMembership.organization;
+  const { activeMembership, profile, user } = context;
+  const org = activeMembership.organization;
+  const roleLabel = ROLE_LABELS[activeMembership.role] ?? activeMembership.role;
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <header className="border-b border-border bg-card">
-        <div className="mx-auto max-w-5xl px-6 py-4 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-6 min-w-0">
-            <Link
-              href="/dashboard"
-              className="font-display text-xl font-medium tracking-tight text-foreground truncate"
-            >
-              {org.name}
-            </Link>
-            <nav className="flex items-center gap-4 text-sm">
-              <Link
-                href="/dashboard/properties"
-                className="text-muted-foreground hover:text-foreground transition-colors"
-              >
-                ← Propiedades
-              </Link>
-            </nav>
-          </div>
-          <form action={signOutAction}>
-            <Button type="submit" variant="outline" size="sm">
-              Cerrar sesión
-            </Button>
-          </form>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-5xl px-6 py-10 space-y-6">
-        <div className="space-y-1">
-          <h1 className="font-display text-3xl font-medium tracking-tight">Nueva propiedad</h1>
+    <DashboardShell
+      orgName={org.name}
+      userName={profile?.full_name ?? user.email ?? ""}
+      userEmail={profile?.email ?? user.email ?? ""}
+      roleLabel={roleLabel}
+      canEdit={true}
+    >
+      <div className="space-y-6">
+        <div className="space-y-2 pms-animate-in">
+          <Link
+            href="/dashboard/properties"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            Volver a propiedades
+          </Link>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+            Nueva propiedad
+          </h1>
           <p className="text-sm text-muted-foreground">
             La propiedad se crea en estado borrador. Después vas a poder agregar unidades,
             amenidades, reglas y fotografías.
           </p>
         </div>
 
-        <Card>
+        <Card className="rounded-2xl shadow-sm pms-animate-in pms-stagger-1">
           <CardHeader>
-            <CardTitle className="font-display text-xl font-medium">Datos iniciales</CardTitle>
+            <CardTitle className="text-base font-bold">Datos iniciales</CardTitle>
             <CardDescription>
               Completá el nombre en al menos un idioma (ES, EN o PT).
             </CardDescription>
@@ -71,7 +70,7 @@ export default async function NewPropertyPage() {
             <PropertyForm mode="create" action={createPropertyAction} canEdit={true} />
           </CardContent>
         </Card>
-      </main>
-    </div>
+      </div>
+    </DashboardShell>
   );
 }

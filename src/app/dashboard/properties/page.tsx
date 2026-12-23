@@ -1,17 +1,35 @@
+import { ArrowRight, Building2, DoorOpen, MapPin, Plus } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { signOutAction } from "@/lib/auth/actions";
 import { getAuthContext } from "@/lib/auth/session";
 import { listOrganizationProperties } from "@/lib/properties/queries";
 import { canManageProperties, getLocalizedText } from "@/lib/properties/validation";
 
-const STATUS_LABELS: Record<string, string> = {
-  draft: "Borrador",
-  published: "Publicada",
-  archived: "Archivada",
+const ROLE_LABELS: Record<string, string> = {
+  owner: "Owner (Propietario)",
+  admin: "Admin",
+  manager: "Manager",
+  housekeeping: "Limpieza",
+  maintenance: "Mantenimiento",
+};
+
+const STATUS_STYLES: Record<string, { label: string; className: string }> = {
+  published: {
+    label: "Publicada",
+    className: "border-[#0D9488]/25 bg-[#0D9488]/10 text-[#0B7D73]",
+  },
+  draft: {
+    label: "Borrador",
+    className: "border-[var(--pms-sky)]/25 bg-[var(--pms-sky)]/10 text-[var(--pms-sky)]",
+  },
+  archived: {
+    label: "Archivada",
+    className: "border-border bg-muted text-muted-foreground",
+  },
 };
 
 export default async function PropertiesPage() {
@@ -23,121 +41,127 @@ export default async function PropertiesPage() {
     redirect("/onboarding");
   }
 
-  const org = context.activeMembership.organization;
-  const canEdit = canManageProperties(context.activeMembership.role);
+  const { activeMembership, profile, user } = context;
+  const org = activeMembership.organization;
+  const roleLabel = ROLE_LABELS[activeMembership.role] ?? activeMembership.role;
+  const canEdit = canManageProperties(activeMembership.role);
   const properties = await listOrganizationProperties(org.id);
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <header className="border-b border-border bg-card">
-        <div className="mx-auto max-w-5xl px-6 py-4 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-6 min-w-0">
-            <Link
-              href="/dashboard"
-              className="font-display text-xl font-medium tracking-tight text-foreground truncate"
-            >
-              {org.name}
-            </Link>
-            <nav className="flex items-center gap-4 text-sm">
-              <Link
-                href="/dashboard"
-                className="text-muted-foreground hover:text-foreground transition-colors"
-              >
-                Panel
-              </Link>
-              <Link href="/dashboard/properties" className="font-medium text-foreground">
-                Propiedades
-              </Link>
-            </nav>
-          </div>
-          <form action={signOutAction}>
-            <Button type="submit" variant="outline" size="sm">
-              Cerrar sesión
-            </Button>
-          </form>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-5xl px-6 py-10 space-y-8">
-        <div className="flex flex-wrap items-end justify-between gap-4">
+    <DashboardShell
+      orgName={org.name}
+      userName={profile?.full_name ?? user.email ?? ""}
+      userEmail={profile?.email ?? user.email ?? ""}
+      roleLabel={roleLabel}
+      canEdit={canEdit}
+    >
+      <div className="space-y-6">
+        <div className="flex flex-wrap items-end justify-between gap-4 pms-animate-in">
           <div className="space-y-1">
-            <h1 className="font-display text-3xl font-medium tracking-tight">Propiedades</h1>
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+              Propiedades
+            </h1>
             <p className="text-sm text-muted-foreground">
               Administrá las propiedades, unidades, amenidades, reglas y fotografías de {org.name}.
             </p>
           </div>
 
           {canEdit ? (
-            <Button asChild>
-              <Link href="/dashboard/properties/new">Nueva propiedad</Link>
+            <Button asChild className="gap-2 shadow-sm">
+              <Link href="/dashboard/properties/new">
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                Nueva propiedad
+              </Link>
             </Button>
           ) : null}
         </div>
 
         {properties.length === 0 ? (
-          <Card>
-            <CardHeader>
-              <CardTitle className="font-display text-xl font-medium">
-                Todavía no tenés propiedades
-              </CardTitle>
-              <CardDescription>
+          <Card className="rounded-2xl shadow-sm pms-animate-in pms-stagger-1">
+            <CardHeader className="text-center items-center py-10">
+              <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[var(--accent)] text-[var(--primary)]">
+                <Building2 className="h-6 w-6" aria-hidden="true" />
+              </span>
+              <CardTitle className="text-lg font-bold">Todavía no tenés propiedades</CardTitle>
+              <CardDescription className="max-w-md">
                 Creá tu primera propiedad para cargar sus unidades, tarifas base, amenidades, reglas
                 y fotografías.
               </CardDescription>
+              {canEdit ? (
+                <div className="pt-4">
+                  <Button asChild className="gap-2">
+                    <Link href="/dashboard/properties/new">
+                      <Plus className="h-4 w-4" aria-hidden="true" />
+                      Crear primera propiedad
+                    </Link>
+                  </Button>
+                </div>
+              ) : null}
             </CardHeader>
-            {canEdit ? (
-              <CardContent>
-                <Button asChild>
-                  <Link href="/dashboard/properties/new">Crear primera propiedad</Link>
-                </Button>
-              </CardContent>
-            ) : null}
           </Card>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            {properties.map((property) => (
-              <Card key={property.id} className="flex flex-col justify-between">
-                <CardHeader className="space-y-2">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <CardTitle className="font-display text-xl font-medium truncate">
-                        {getLocalizedText(property.name, property.default_language) ||
-                          property.short_name}
-                      </CardTitle>
-                      <CardDescription className="font-mono text-xs">
-                        /p/{property.slug}
-                      </CardDescription>
+            {properties.map((property, idx) => {
+              const statusMeta = STATUS_STYLES[property.status] ?? {
+                label: property.status,
+                className: "border-border bg-muted text-muted-foreground",
+              };
+              const staggerClass = `pms-stagger-${Math.min((idx % 4) + 1, 4)}`;
+              return (
+                <Card
+                  key={property.id}
+                  className={`rounded-2xl flex flex-col justify-between pms-card-lift pms-animate-in ${staggerClass}`}
+                >
+                  <CardHeader className="space-y-3 pb-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--accent)] text-[var(--primary)]">
+                          <Building2 className="h-5 w-5" aria-hidden="true" />
+                        </span>
+                        <div className="min-w-0">
+                          <CardTitle className="text-base font-bold truncate">
+                            {getLocalizedText(property.name, property.default_language) ||
+                              property.short_name}
+                          </CardTitle>
+                          <CardDescription className="font-mono text-xs truncate">
+                            /p/{property.slug}
+                          </CardDescription>
+                        </div>
+                      </div>
+                      <span
+                        className={`shrink-0 inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${statusMeta.className}`}
+                      >
+                        {statusMeta.label}
+                      </span>
                     </div>
-                    <span
-                      className={`shrink-0 text-xs px-2.5 py-0.5 rounded-full border ${
-                        property.status === "published"
-                          ? "border-primary/30 text-primary bg-primary/5"
-                          : "border-border text-muted-foreground bg-muted"
-                      }`}
-                    >
-                      {STATUS_LABELS[property.status] ?? property.status}
-                    </span>
-                  </div>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <p className="text-sm text-muted-foreground">
-                    {getLocalizedText(property.location_label, property.default_language) ||
-                      "Ubicación pública sin definir"}{" "}
-                    · {property.active_units_count}/{property.units_count} unidades activas
-                  </p>
-                  <div className="flex justify-end">
-                    <Button asChild variant="outline" size="sm">
-                      <Link href={`/dashboard/properties/${property.id}`}>
-                        {canEdit ? "Gestionar" : "Ver detalle"}
-                      </Link>
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
+                      <span className="inline-flex items-center gap-1.5">
+                        <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+                        {getLocalizedText(property.location_label, property.default_language) ||
+                          "Ubicación sin definir"}
+                      </span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <DoorOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                        {property.active_units_count}/{property.units_count} unidades activas
+                      </span>
+                    </div>
+                    <div className="flex justify-end pt-1 border-t border-border">
+                      <Button asChild variant="ghost" size="sm" className="gap-1.5 text-[var(--primary)] hover:text-[var(--primary)] hover:bg-[var(--accent)]">
+                        <Link href={`/dashboard/properties/${property.id}`}>
+                          {canEdit ? "Gestionar" : "Ver detalle"}
+                          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                        </Link>
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              );
+            })}
           </div>
         )}
-      </main>
-    </div>
+      </div>
+    </DashboardShell>
   );
 }

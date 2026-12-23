@@ -178,3 +178,103 @@
     }
   }
 }
+
+/*
+ * Scoped PMS Owner Panel & Auth theme
+ * Inspired by crisp navy sidebar + vibrant teal accent + cool off-white canvas.
+ */
+.pms-theme {
+  --font-sans: var(--font-pms), "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-pms), "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --radius: 0.75rem;
+  --background: oklch(0.972 0.006 240);
+  --foreground: oklch(0.22 0.035 250);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.22 0.035 250);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.22 0.035 250);
+  --primary: oklch(0.6 0.112 182);
+  --primary-foreground: oklch(0.99 0.003 180);
+  --secondary: oklch(0.955 0.009 240);
+  --secondary-foreground: oklch(0.24 0.045 250);
+  --muted: oklch(0.958 0.008 240);
+  --muted-foreground: oklch(0.51 0.028 248);
+  --accent: oklch(0.948 0.026 184);
+  --accent-foreground: oklch(0.32 0.07 184);
+  --destructive: oklch(0.64 0.195 25);
+  --destructive-foreground: oklch(0.99 0.004 25);
+  --border: oklch(0.915 0.011 240);
+  --input: oklch(0.89 0.014 240);
+  --ring: oklch(0.6 0.112 182);
+  --pms-navy: oklch(0.235 0.056 250);
+  --pms-navy-hover: oklch(0.285 0.062 250);
+  --pms-navy-border: oklch(1 0 0 / 10%);
+  --pms-coral: oklch(0.66 0.19 25);
+  --pms-sky: oklch(0.59 0.145 245);
+  --pms-emerald: oklch(0.62 0.145 162);
+  font-family: var(--font-sans);
+}
+
+@keyframes pms-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pms-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.pms-animate-in {
+  animation: pms-fade-up 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.pms-animate-fade {
+  animation: pms-fade-in 0.32s ease-out both;
+}
+
+.pms-stagger-1 {
+  animation-delay: 40ms;
+}
+.pms-stagger-2 {
+  animation-delay: 85ms;
+}
+.pms-stagger-3 {
+  animation-delay: 130ms;
+}
+.pms-stagger-4 {
+  animation-delay: 175ms;
+}
+
+.pms-card-lift {
+  transition:
+    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.2s ease;
+}
+
+.pms-card-lift:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px -18px oklch(0.235 0.056 250 / 0.28);
+  border-color: oklch(0.84 0.025 220);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pms-animate-in,
+  .pms-animate-fade {
+    animation: none;
+  }
+  .pms-card-lift:hover {
+    transform: none;
+  }
+}

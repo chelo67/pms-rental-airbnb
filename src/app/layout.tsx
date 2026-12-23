@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { DM_Sans, Fraunces } from "next/font/google";
+import { DM_Sans, Fraunces, Plus_Jakarta_Sans } from "next/font/google";
 import type { ReactNode } from "react";
 
 import "../styles.css";
@@ -15,6 +15,12 @@ const fraunces = Fraunces({
   subsets: ["latin"],
   weight: ["400", "500"],
   variable: "--font-fraunces",
+});
+
+const plusJakartaSans = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-pms",
 });
 
 export const metadata: Metadata = {
@@ -38,7 +44,10 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="es" className={`${dmSans.variable} ${fraunces.variable}`}>
+    <html
+      lang="es"
+      className={`${dmSans.variable} ${fraunces.variable} ${plusJakartaSans.variable}`}
+    >
       <body>
         <Providers>{children}</Providers>
       </body>
