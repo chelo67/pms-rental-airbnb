@@ -4,12 +4,15 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { getAuthContext } from "@/lib/auth/session";
+import { translateFieldsToEnPt, type SmartTranslationRequestField } from "@/lib/i18n/translator";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
+import type { PropertyRecord } from "./types";
 import {
   buildLocalizedParagraphs,
   buildLocalizedText,
   canManageProperties,
+  localizedParagraphsToText,
   propertyFormSchema,
   ruleFormSchema,
   slugifyCode,
@@ -105,6 +108,62 @@ export async function createPropertyAction(
     return { status: "error", message: "El slug no tiene un formato válido." };
   }
 
+  // Auto-traduce al inglés y portugués en una única solicitud por lote.
+  // Si el proveedor no está disponible, se conserva el contenido en español.
+  const translationInputs: SmartTranslationRequestField[] = [
+    {
+      key: "name",
+      es: parsed.data.nameEs ?? "",
+      context: "property title",
+      current: { en: parsed.data.nameEn, pt: parsed.data.namePt },
+    },
+    {
+      key: "tagline",
+      es: parsed.data.taglineEs ?? "",
+      context: "property subtitle / short commercial tagline",
+      current: { en: parsed.data.taglineEn, pt: parsed.data.taglinePt },
+    },
+    {
+      key: "descriptionSpace",
+      es: parsed.data.descriptionSpaceEs ?? "",
+      context: "accommodation space description (preserve blank-line paragraph breaks)",
+      current: { en: parsed.data.descriptionSpaceEn, pt: parsed.data.descriptionSpacePt },
+    },
+    {
+      key: "descriptionNeighborhood",
+      es: parsed.data.descriptionNeighborhoodEs ?? "",
+      context: "neighborhood description (preserve blank-line paragraph breaks)",
+      current: {
+        en: parsed.data.descriptionNeighborhoodEn,
+        pt: parsed.data.descriptionNeighborhoodPt,
+      },
+    },
+    {
+      key: "locationLabel",
+      es: parsed.data.locationLabelEs ?? "",
+      context: "short public location label, keep proper nouns intact",
+      current: { en: parsed.data.locationLabelEn, pt: parsed.data.locationLabelPt },
+    },
+    {
+      key: "areaLabel",
+      es: parsed.data.areaLabelEs ?? "",
+      context: "short neighborhood or area label, keep proper nouns intact",
+      current: { en: parsed.data.areaLabelEn, pt: parsed.data.areaLabelPt },
+    },
+  ];
+
+  const txOutcome = await translateFieldsToEnPt(translationInputs);
+  const pickEn = (key: string, fallback?: string) =>
+    txOutcome.translations[key]?.en ?? fallback;
+  const pickPt = (key: string, fallback?: string) =>
+    txOutcome.translations[key]?.pt ?? fallback;
+
+  const finalName = buildLocalizedText(
+    parsed.data.nameEs,
+    pickEn("name", parsed.data.nameEn),
+    pickPt("name", parsed.data.namePt),
+  );
+
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase
     .from("properties")
@@ -112,31 +171,31 @@ export async function createPropertyAction(
       organization_id: orgId,
       slug,
       short_name: parsed.data.shortName,
-      name,
+      name: finalName,
       tagline: buildLocalizedText(
         parsed.data.taglineEs,
-        parsed.data.taglineEn,
-        parsed.data.taglinePt,
+        pickEn("tagline", parsed.data.taglineEn),
+        pickPt("tagline", parsed.data.taglinePt),
       ),
       description_space: buildLocalizedParagraphs(
         parsed.data.descriptionSpaceEs,
-        parsed.data.descriptionSpaceEn,
-        parsed.data.descriptionSpacePt,
+        pickEn("descriptionSpace", parsed.data.descriptionSpaceEn),
+        pickPt("descriptionSpace", parsed.data.descriptionSpacePt),
       ),
       description_neighborhood: buildLocalizedParagraphs(
         parsed.data.descriptionNeighborhoodEs,
-        parsed.data.descriptionNeighborhoodEn,
-        parsed.data.descriptionNeighborhoodPt,
+        pickEn("descriptionNeighborhood", parsed.data.descriptionNeighborhoodEn),
+        pickPt("descriptionNeighborhood", parsed.data.descriptionNeighborhoodPt),
       ),
       location_label: buildLocalizedText(
         parsed.data.locationLabelEs,
-        parsed.data.locationLabelEn,
-        parsed.data.locationLabelPt,
+        pickEn("locationLabel", parsed.data.locationLabelEn),
+        pickPt("locationLabel", parsed.data.locationLabelPt),
       ),
       area_label: buildLocalizedText(
         parsed.data.areaLabelEs,
-        parsed.data.areaLabelEn,
-        parsed.data.areaLabelPt,
+        pickEn("areaLabel", parsed.data.areaLabelEn),
+        pickPt("areaLabel", parsed.data.areaLabelPt),
       ),
       address_private: parsed.data.addressPrivate || null,
       map_embed_url: parsed.data.mapEmbedUrl || null,
@@ -226,36 +285,121 @@ export async function updatePropertyAction(
   }
 
   const supabase = await createSupabaseServerClient();
+
+  // Obtenemos valores previos para traducir únicamente cuando cambie el español
+  // o falte alguna traducción, respetando siempre las correcciones manuales.
+  const { data: existingRow } = await supabase
+    .from("properties")
+    .select("name, tagline, description_space, description_neighborhood, location_label, area_label")
+    .eq("id", propertyId)
+    .eq("organization_id", orgId)
+    .maybeSingle();
+
+  const existing = existingRow as Pick<
+    PropertyRecord,
+    | "name"
+    | "tagline"
+    | "description_space"
+    | "description_neighborhood"
+    | "location_label"
+    | "area_label"
+  > | null;
+
+  const isManual = (baseKey: string) => getStr(formData, `${baseKey}Manual`) === "1";
+
+  const candidateFields: SmartTranslationRequestField[] = [
+    {
+      key: "name",
+      es: parsed.data.nameEs ?? "",
+      context: "property title",
+      current: { en: parsed.data.nameEn, pt: parsed.data.namePt },
+      previousEs: existing?.name?.es ?? "",
+    },
+    {
+      key: "tagline",
+      es: parsed.data.taglineEs ?? "",
+      context: "property subtitle / short commercial tagline",
+      current: { en: parsed.data.taglineEn, pt: parsed.data.taglinePt },
+      previousEs: existing?.tagline?.es ?? "",
+    },
+    {
+      key: "descriptionSpace",
+      es: parsed.data.descriptionSpaceEs ?? "",
+      context: "accommodation space description (preserve blank-line paragraph breaks)",
+      current: { en: parsed.data.descriptionSpaceEn, pt: parsed.data.descriptionSpacePt },
+      previousEs: localizedParagraphsToText(existing?.description_space, "es"),
+    },
+    {
+      key: "descriptionNeighborhood",
+      es: parsed.data.descriptionNeighborhoodEs ?? "",
+      context: "neighborhood description (preserve blank-line paragraph breaks)",
+      current: {
+        en: parsed.data.descriptionNeighborhoodEn,
+        pt: parsed.data.descriptionNeighborhoodPt,
+      },
+      previousEs: localizedParagraphsToText(existing?.description_neighborhood, "es"),
+    },
+    {
+      key: "locationLabel",
+      es: parsed.data.locationLabelEs ?? "",
+      context: "short public location label, keep proper nouns intact",
+      current: { en: parsed.data.locationLabelEn, pt: parsed.data.locationLabelPt },
+      previousEs: existing?.location_label?.es ?? "",
+    },
+    {
+      key: "areaLabel",
+      es: parsed.data.areaLabelEs ?? "",
+      context: "short neighborhood or area label, keep proper nouns intact",
+      current: { en: parsed.data.areaLabelEn, pt: parsed.data.areaLabelPt },
+      previousEs: existing?.area_label?.es ?? "",
+    },
+  ];
+
+  // Nunca sobrescribimos correcciones manuales al guardar si el usuario no regeneró explícitamente.
+  const fieldsToAutoTranslate = candidateFields.filter((field) => !isManual(field.key));
+  const txOutcome = await translateFieldsToEnPt(fieldsToAutoTranslate);
+
+  const pickEn = (key: string, fallback?: string) =>
+    isManual(key) ? fallback : (txOutcome.translations[key]?.en ?? fallback);
+  const pickPt = (key: string, fallback?: string) =>
+    isManual(key) ? fallback : (txOutcome.translations[key]?.pt ?? fallback);
+
+  const finalName = buildLocalizedText(
+    parsed.data.nameEs,
+    pickEn("name", parsed.data.nameEn),
+    pickPt("name", parsed.data.namePt),
+  );
+
   const { error } = await supabase
     .from("properties")
     .update({
       slug,
       short_name: parsed.data.shortName,
-      name,
+      name: finalName,
       tagline: buildLocalizedText(
         parsed.data.taglineEs,
-        parsed.data.taglineEn,
-        parsed.data.taglinePt,
+        pickEn("tagline", parsed.data.taglineEn),
+        pickPt("tagline", parsed.data.taglinePt),
       ),
       description_space: buildLocalizedParagraphs(
         parsed.data.descriptionSpaceEs,
-        parsed.data.descriptionSpaceEn,
-        parsed.data.descriptionSpacePt,
+        pickEn("descriptionSpace", parsed.data.descriptionSpaceEn),
+        pickPt("descriptionSpace", parsed.data.descriptionSpacePt),
       ),
       description_neighborhood: buildLocalizedParagraphs(
         parsed.data.descriptionNeighborhoodEs,
-        parsed.data.descriptionNeighborhoodEn,
-        parsed.data.descriptionNeighborhoodPt,
+        pickEn("descriptionNeighborhood", parsed.data.descriptionNeighborhoodEn),
+        pickPt("descriptionNeighborhood", parsed.data.descriptionNeighborhoodPt),
       ),
       location_label: buildLocalizedText(
         parsed.data.locationLabelEs,
-        parsed.data.locationLabelEn,
-        parsed.data.locationLabelPt,
+        pickEn("locationLabel", parsed.data.locationLabelEn),
+        pickPt("locationLabel", parsed.data.locationLabelPt),
       ),
       area_label: buildLocalizedText(
         parsed.data.areaLabelEs,
-        parsed.data.areaLabelEn,
-        parsed.data.areaLabelPt,
+        pickEn("areaLabel", parsed.data.areaLabelEn),
+        pickPt("areaLabel", parsed.data.areaLabelPt),
       ),
       address_private: parsed.data.addressPrivate || null,
       map_embed_url: parsed.data.mapEmbedUrl || null,
@@ -279,6 +423,21 @@ export async function updatePropertyAction(
 
   revalidatePath("/dashboard/properties");
   revalidatePath(`/dashboard/properties/${propertyId}`);
+
+  if (txOutcome.status === "error") {
+    return {
+      status: "success",
+      message: `Propiedad guardada en español. No se pudieron generar las traducciones automáticas: ${txOutcome.errorMessage ?? "proveedor no disponible"}.`,
+    };
+  }
+
+  if (txOutcome.translatedKeys.length > 0) {
+    return {
+      status: "success",
+      message: `Propiedad actualizada y traducida automáticamente (${txOutcome.translatedKeys.length} campo(s) en EN/PT).`,
+    };
+  }
+
   return { status: "success", message: "Propiedad actualizada correctamente." };
 }
 

@@ -6,10 +6,11 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import type { ActionState } from "@/lib/properties/actions";
 import type { PropertyRecord } from "@/lib/properties/types";
 import { localizedParagraphsToText, slugifyCode } from "@/lib/properties/validation";
+
+import { LocalizedFieldGroup } from "./LocalizedFieldGroup";
 
 const INITIAL_STATE: ActionState = { status: "idle" };
 
@@ -134,212 +135,93 @@ export function PropertyForm({ mode, property, action, canEdit }: PropertyFormPr
         </div>
       </div>
 
-      {/* Nombre y tagline multilingüe */}
+      {/* Contenido multilingüe con traducción automática IA */}
       <div className="space-y-4">
-        <h3 className="font-display text-lg font-medium">Título y subtítulo (ES / EN / PT)</h3>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="space-y-2">
-            <Label htmlFor="nameEs">Nombre (ES)</Label>
-            <Input
-              id="nameEs"
-              name="nameEs"
-              defaultValue={property?.name?.es ?? ""}
-              placeholder="Loft Botánico – Palermo Soho"
-              disabled={disabled}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="nameEn">Nombre (EN)</Label>
-            <Input
-              id="nameEn"
-              name="nameEn"
-              defaultValue={property?.name?.en ?? ""}
-              placeholder="Botanical Loft – Palermo Soho"
-              disabled={disabled}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="namePt">Nombre (PT)</Label>
-            <Input
-              id="namePt"
-              name="namePt"
-              defaultValue={property?.name?.pt ?? ""}
-              placeholder="Loft Botânico – Palermo Soho"
-              disabled={disabled}
-            />
-          </div>
+        <div className="space-y-1">
+          <h3 className="font-display text-lg font-medium">Contenido multilingüe</h3>
+          <p className="text-xs text-muted-foreground">
+            Escribí únicamente en español. Al guardar (o al pulsar Traducir EN/PT), la IA genera
+            inglés y portugués automáticamente. Podés revisar y corregir cada traducción cuando
+            quieras.
+          </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="space-y-2">
-            <Label htmlFor="taglineEs">Subtítulo (ES)</Label>
-            <Input
-              id="taglineEs"
-              name="taglineEs"
-              defaultValue={property?.tagline?.es ?? ""}
-              disabled={disabled}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="taglineEn">Subtítulo (EN)</Label>
-            <Input
-              id="taglineEn"
-              name="taglineEn"
-              defaultValue={property?.tagline?.en ?? ""}
-              disabled={disabled}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="taglinePt">Subtítulo (PT)</Label>
-            <Input
-              id="taglinePt"
-              name="taglinePt"
-              defaultValue={property?.tagline?.pt ?? ""}
-              disabled={disabled}
-            />
-          </div>
-        </div>
-      </div>
+        <LocalizedFieldGroup
+          baseName="name"
+          label="Nombre de la propiedad"
+          context="property title"
+          placeholderEs="Loft Botánico – Palermo Soho"
+          defaultEs={property?.name?.es ?? ""}
+          defaultEn={property?.name?.en ?? ""}
+          defaultPt={property?.name?.pt ?? ""}
+          disabled={disabled}
+        />
 
-      {/* Descripciones multilingües */}
-      <div className="space-y-4">
-        <h3 className="font-display text-lg font-medium">Descripción del espacio (ES / EN / PT)</h3>
-        <p className="text-xs text-muted-foreground">Separá los párrafos con una línea en blanco.</p>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="space-y-2">
-            <Label htmlFor="descriptionSpaceEs">Espacio (ES)</Label>
-            <Textarea
-              id="descriptionSpaceEs"
-              name="descriptionSpaceEs"
-              rows={4}
-              defaultValue={localizedParagraphsToText(property?.description_space, "es")}
-              disabled={disabled}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="descriptionSpaceEn">Espacio (EN)</Label>
-            <Textarea
-              id="descriptionSpaceEn"
-              name="descriptionSpaceEn"
-              rows={4}
-              defaultValue={localizedParagraphsToText(property?.description_space, "en")}
-              disabled={disabled}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="descriptionSpacePt">Espacio (PT)</Label>
-            <Textarea
-              id="descriptionSpacePt"
-              name="descriptionSpacePt"
-              rows={4}
-              defaultValue={localizedParagraphsToText(property?.description_space, "pt")}
-              disabled={disabled}
-            />
-          </div>
-        </div>
-      </div>
+        <LocalizedFieldGroup
+          baseName="tagline"
+          label="Subtítulo comercial"
+          context="short commercial tagline for tourist rental"
+          placeholderEs="Dos ambientes luminosos con balcón, a pasos de Plaza Serrano."
+          defaultEs={property?.tagline?.es ?? ""}
+          defaultEn={property?.tagline?.en ?? ""}
+          defaultPt={property?.tagline?.pt ?? ""}
+          disabled={disabled}
+        />
 
-      {/* Descripción del barrio */}
-      <div className="space-y-4">
-        <h3 className="font-display text-lg font-medium">Descripción del barrio (ES / EN / PT)</h3>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="space-y-2">
-            <Label htmlFor="descriptionNeighborhoodEs">Barrio (ES)</Label>
-            <Textarea
-              id="descriptionNeighborhoodEs"
-              name="descriptionNeighborhoodEs"
-              rows={3}
-              defaultValue={localizedParagraphsToText(property?.description_neighborhood, "es")}
-              disabled={disabled}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="descriptionNeighborhoodEn">Barrio (EN)</Label>
-            <Textarea
-              id="descriptionNeighborhoodEn"
-              name="descriptionNeighborhoodEn"
-              rows={3}
-              defaultValue={localizedParagraphsToText(property?.description_neighborhood, "en")}
-              disabled={disabled}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="descriptionNeighborhoodPt">Barrio (PT)</Label>
-            <Textarea
-              id="descriptionNeighborhoodPt"
-              name="descriptionNeighborhoodPt"
-              rows={3}
-              defaultValue={localizedParagraphsToText(property?.description_neighborhood, "pt")}
-              disabled={disabled}
-            />
-          </div>
-        </div>
+        <LocalizedFieldGroup
+          baseName="descriptionSpace"
+          label="Descripción del espacio"
+          context="accommodation space description"
+          multiline
+          rows={4}
+          helperText="Separá los párrafos con una línea en blanco."
+          placeholderEs="Un loft cálido y silencioso con ventanales al pulmón verde..."
+          defaultEs={localizedParagraphsToText(property?.description_space, "es")}
+          defaultEn={localizedParagraphsToText(property?.description_space, "en")}
+          defaultPt={localizedParagraphsToText(property?.description_space, "pt")}
+          disabled={disabled}
+        />
+
+        <LocalizedFieldGroup
+          baseName="descriptionNeighborhood"
+          label="Descripción del barrio"
+          context="neighborhood description"
+          multiline
+          rows={3}
+          helperText="Separá los párrafos con una línea en blanco."
+          placeholderEs="Palermo Soho combina cafés de especialidad, galerías y parques..."
+          defaultEs={localizedParagraphsToText(property?.description_neighborhood, "es")}
+          defaultEn={localizedParagraphsToText(property?.description_neighborhood, "en")}
+          defaultPt={localizedParagraphsToText(property?.description_neighborhood, "pt")}
+          disabled={disabled}
+        />
       </div>
 
       {/* Ubicación pública vs privada */}
       <div className="space-y-4">
         <h3 className="font-display text-lg font-medium">Ubicación y privacidad</h3>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="space-y-2">
-            <Label htmlFor="locationLabelEs">Ubicación pública (ES)</Label>
-            <Input
-              id="locationLabelEs"
-              name="locationLabelEs"
-              defaultValue={property?.location_label?.es ?? ""}
-              placeholder="Palermo Soho · Buenos Aires"
-              disabled={disabled}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="locationLabelEn">Ubicación pública (EN)</Label>
-            <Input
-              id="locationLabelEn"
-              name="locationLabelEn"
-              defaultValue={property?.location_label?.en ?? ""}
-              disabled={disabled}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="locationLabelPt">Ubicación pública (PT)</Label>
-            <Input
-              id="locationLabelPt"
-              name="locationLabelPt"
-              defaultValue={property?.location_label?.pt ?? ""}
-              disabled={disabled}
-            />
-          </div>
-        </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="space-y-2">
-            <Label htmlFor="areaLabelEs">Zona / barrio (ES)</Label>
-            <Input
-              id="areaLabelEs"
-              name="areaLabelEs"
-              defaultValue={property?.area_label?.es ?? ""}
-              disabled={disabled}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="areaLabelEn">Zona / barrio (EN)</Label>
-            <Input
-              id="areaLabelEn"
-              name="areaLabelEn"
-              defaultValue={property?.area_label?.en ?? ""}
-              disabled={disabled}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="areaLabelPt">Zona / barrio (PT)</Label>
-            <Input
-              id="areaLabelPt"
-              name="areaLabelPt"
-              defaultValue={property?.area_label?.pt ?? ""}
-              disabled={disabled}
-            />
-          </div>
-        </div>
+        <LocalizedFieldGroup
+          baseName="locationLabel"
+          label="Ubicación pública"
+          context="short public location label, keep proper nouns intact"
+          placeholderEs="Palermo Soho · Buenos Aires, Argentina"
+          defaultEs={property?.location_label?.es ?? ""}
+          defaultEn={property?.location_label?.en ?? ""}
+          defaultPt={property?.location_label?.pt ?? ""}
+          disabled={disabled}
+        />
+
+        <LocalizedFieldGroup
+          baseName="areaLabel"
+          label="Zona / barrio"
+          context="short neighborhood or area label, keep proper nouns intact"
+          placeholderEs="Palermo Soho"
+          defaultEs={property?.area_label?.es ?? ""}
+          defaultEn={property?.area_label?.en ?? ""}
+          defaultPt={property?.area_label?.pt ?? ""}
+          disabled={disabled}
+        />
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-2">
@@ -399,7 +281,7 @@ export function PropertyForm({ mode, property, action, canEdit }: PropertyFormPr
         <div className="flex justify-end">
           <Button type="submit" disabled={disabled}>
             {isPending
-              ? "Guardando..."
+              ? "Guardando y traduciendo..."
               : mode === "create"
                 ? "Crear propiedad"
                 : "Guardar cambios"}
