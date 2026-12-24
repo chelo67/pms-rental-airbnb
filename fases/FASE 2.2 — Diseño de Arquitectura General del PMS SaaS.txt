@@ -1,0 +1,230 @@
+# FASE 2.2 — Diseño de Arquitectura General del PMS SaaS
+
+## CONTEXTO DEL PROYECTO
+
+Estamos desarrollando un PMS SaaS (Property Management System) para anfitriones y administradores de alojamientos turísticos.
+
+El proyecto tiene actualmente una landing pública funcional de una propiedad llamada Loft Botánico, desarrollada en Next.js.
+
+Se completó la auditoría técnica del frontend:
+
+`docs/PHASE_2_1_FRONTEND_AUDIT.md`
+
+Leer este documento completo antes de comenzar.
+
+## STACK TECNOLÓGICO DEFINIDO
+
+- Next.js 16 + TypeScript: frontend y backend.
+- Supabase: PostgreSQL, Auth y Storage.
+- n8n: automatizaciones y workflows.
+- OpenAI API: asistente IA tipo conserje.
+- GitHub: control de versiones.
+- VPS propio: despliegue de Next.js y n8n.
+- Supabase Cloud: infraestructura de datos.
+
+No introducir Laravel ni otro backend independiente.
+
+## OBJETIVO
+
+Diseñar la arquitectura técnica general del producto antes de implementar la base de datos.
+
+El sistema debe ser multi-tenant desde su concepción.
+
+Una organización puede administrar múltiples propiedades y cada propiedad puede tener múltiples unidades (departamentos, habitaciones, etc.).
+
+## 1. Arquitectura general
+
+Definir y documentar:
+
+- Arquitectura frontend.
+- Arquitectura backend.
+- Capa de acceso a datos.
+- Autenticación.
+- Seguridad.
+- Automatizaciones.
+- Integraciones externas.
+- Asistente IA.
+- Infraestructura y despliegue.
+
+Crear un diagrama general que muestre cómo se comunican todos los componentes.
+
+## 2. Arquitectura de Next.js
+
+Definir:
+
+- App Router.
+- Server Components y Client Components.
+- Route Handlers.
+- Servicios de negocio.
+- Validaciones.
+- Middleware o mecanismos de protección de rutas.
+- Gestión de sesiones.
+- Acceso a Supabase.
+- Separación entre frontend público y privado.
+
+Proponer una estructura de carpetas escalable.
+
+## 3. Arquitectura multi-tenant
+
+Definir cómo se aislarán las organizaciones.
+
+Considerar:
+
+- Organizaciones.
+- Usuarios.
+- Membresías.
+- Roles.
+- Propiedades.
+- Unidades.
+- Reservas.
+- Huéspedes.
+- Personal operativo.
+
+Establecer principios de aislamiento mediante PostgreSQL RLS.
+
+No diseñar todavía las tablas ni escribir SQL. Eso corresponde a la fase 2.3.
+
+## 4. Área privada y área pública
+
+Definir la separación funcional:
+
+ÁREA PRIVADA:
+- Dashboard.
+- Alojamientos.
+- Unidades.
+- Reservas.
+- Calendario.
+- Huéspedes.
+- Check-in y check-out.
+- Limpieza.
+- Mantenimiento.
+- Configuración.
+- Usuarios y permisos.
+
+ÁREA PÚBLICA:
+- Landing individual por alojamiento.
+- Galería.
+- Descripción.
+- Comodidades.
+- Tarifas.
+- Disponibilidad pública.
+- Reservas directas.
+- Selector ES/EN/PT.
+- Conserje IA.
+
+Proponer una estrategia de URLs para ambas áreas.
+
+## 5. Integración con Supabase
+
+Definir responsabilidades de:
+
+- PostgreSQL.
+- Supabase Auth.
+- Supabase Storage.
+- RLS.
+- Funciones PostgreSQL.
+- Acceso desde Next.js.
+
+Distinguir acceso público, acceso autenticado y operaciones administrativas privilegiadas.
+
+## 6. Arquitectura de n8n
+
+Definir cómo se comunicará con Next.js.
+
+Considerar:
+
+- Webhooks.
+- Eventos de negocio.
+- Reintentos.
+- Idempotencia.
+- Manejo de errores.
+- Registro de ejecuciones.
+
+n8n no debe ser responsable de validar la disponibilidad ni de ejecutar por sí solo operaciones críticas de reservas.
+
+## 7. Arquitectura del conserje IA
+
+Considerar desde el comienzo:
+
+- OpenAI API.
+- Route Handler independiente.
+- Contexto de cada alojamiento.
+- Información de la reserva cuando el huésped esté autenticado o tenga un acceso válido.
+- Idiomas ES/EN/PT.
+- Historial de conversaciones.
+- Base de conocimiento por propiedad.
+- Posibilidad de consultar información.
+- Posibilidad de ejecutar acciones autorizadas.
+- Derivación al anfitrión.
+
+No implementar el asistente todavía. Definir únicamente su ubicación y responsabilidades arquitectónicas.
+
+## 8. Integraciones externas
+
+Contemplar:
+
+- Airbnb.
+- Booking.com.
+- Importación y sincronización iCal.
+- Email transaccional.
+- WhatsApp.
+- OpenAI.
+
+Distinguir integraciones disponibles, integraciones futuras y capacidades que requieren API oficial o acuerdos de acceso.
+
+No asumir que todas las plataformas ofrecen las mismas posibilidades de integración.
+
+## 9. Infraestructura
+
+Definir una propuesta de despliegue:
+
+- VPS para Next.js.
+- VPS para n8n.
+- Supabase Cloud.
+- Dominio y subdominios.
+- HTTPS.
+- Variables de entorno.
+- Logs.
+- Backups.
+- Separación entre staging y producción.
+
+No instalar ni configurar servicios todavía.
+
+## ENTREGABLES
+
+Crear:
+
+`docs/ARCHITECTURE.md`
+
+Debe incluir:
+
+1. Resumen ejecutivo.
+2. Diagrama de arquitectura general.
+3. Arquitectura frontend.
+4. Arquitectura backend.
+5. Arquitectura multi-tenant.
+6. Separación público/privado.
+7. Integración Supabase.
+8. Integración n8n.
+9. Arquitectura del conserje IA.
+10. Integraciones externas.
+11. Infraestructura y despliegue.
+12. Decisiones arquitectónicas.
+13. Riesgos técnicos.
+14. Cuestiones pendientes de definición.
+
+## RESTRICCIONES
+
+- No modificar código existente.
+- No instalar dependencias.
+- No crear tablas.
+- No escribir migraciones SQL.
+- No conectar Supabase.
+- No crear workflows.
+- No implementar funcionalidades.
+
+Este trabajo es exclusivamente de diseño y documentación.
+
+Al terminar, presentar un resumen de las decisiones tomadas y las cuestiones que requieren aprobación.
+
+Esperar aprobación antes de avanzar a la fase 2.3.

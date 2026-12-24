@@ -100,7 +100,7 @@ Este documento especifica de forma completa las siete tablas del **Bloque F** en
   - `(property_id, organization_id)` → `properties(id, organization_id)` `ON DELETE RESTRICT`
   - `(booking_id, organization_id)` → `bookings(id, organization_id)` `ON DELETE RESTRICT`
   - `(guest_id, organization_id)` → `guests(id, organization_id)` `ON DELETE RESTRICT`
-  - `(guest_access_token_id, organization_id, booking_id)` → `guest_access_tokens(id, organization_id, booking_id)` `ON DELETE RESTRICT` *(ver sección 4: requiere declarar `UNIQUE (id, organization_id, booking_id)` en `guest_access_tokens` en el DDL; garantiza que el token pertenezca a la misma organización y a la misma reserva)*.
+  - `(guest_access_token_id, organization_id, booking_id)` → `guest_access_tokens(id, organization_id, booking_id)` `ON DELETE RESTRICT` *(clave candidata `UNIQUE (id, organization_id, booking_id)` documentada formalmente en `PHASE_2_3_2_DATABASE_SCHEMA_BLOCK_C_PRD.md` como ajuste de compatibilidad previo a migraciones; garantiza que el token pertenezca a la misma organización y a la misma reserva sin rediseñar el Bloque C)*.
 - **Coherencia adicional (trigger/RPC):** cuando `booking_id IS NOT NULL`, verificar que `bookings.property_id = property_id`; y cuando además `guest_id IS NOT NULL`, verificar que exista vínculo en `booking_guests` entre `booking_id` y `guest_id`. Si `guest_access_token_id IS NOT NULL`, `booking_id` es obligatorio (`CHECK`).
 - **UNIQUE:**
   - `uq_concierge_conv_id_org`: `UNIQUE (id, organization_id)` (consumida por `concierge_messages`).
@@ -252,8 +252,12 @@ Este documento especifica de forma completa las siete tablas del **Bloque F** en
 - **CHECK:**
   - `chk_audit_actor_type`: `actor_type IN ('user', 'system', 'integration')`
   - `chk_audit_actor_coherence`: `(actor_type = 'user' AND actor_user_id IS NOT NULL) OR (actor_type IN ('system', 'integration') AND actor_user_id IS NULL AND actor_membership_id IS NULL)`
+  - `chk_audit_membership_requires_org`: `actor_membership_id IS NULL OR organization_id IS NOT NULL` *(cuando `actor_membership_id` no es `NULL`, `organization_id` es obligatorio; los eventos globales `system` o `integration` conservan `organization_id = NULL`)*
   - `chk_audit_action_non_blank`: `char_length(trim(action)) > 0 AND char_length(trim(entity_type)) > 0`
   - `chk_audit_jsonb_objects`: `(old_values IS NULL OR jsonb_typeof(old_values) = 'object') AND (new_values IS NULL OR jsonb_typeof(new_values) = 'object') AND jsonb_typeof(metadata) = 'object'`
+- **Integridad de correspondencia `actor_user_id` ↔ `actor_membership_id` (trigger `BEFORE INSERT`):**
+  - La FK compuesta `(actor_membership_id, organization_id)` → `organization_memberships(id, organization_id)` garantiza que la membresía pertenezca a `organization_id`.
+  - Adicionalmente, un trigger `BEFORE INSERT` verifica que, cuando `actor_type = 'user'` y `actor_membership_id IS NOT NULL`, el `user_id` de esa fila en `organization_memberships` coincida exactamente con `NEW.actor_user_id` (sin requerir modificar el Bloque A para añadir una nueva clave única). Los eventos `system` e `integration` se insertan libremente sin membresía de usuario.
 - **Índices:**
   - `idx_audit_org_created` sobre `(organization_id, created_at DESC)` `WHERE organization_id IS NOT NULL`
   - `idx_audit_entity_created` sobre `(entity_type, entity_id, created_at DESC)`
@@ -322,6 +326,7 @@ Este documento especifica de forma completa las siete tablas del **Bloque F** en
 | `billing_period` | `text` | NO | `'monthly'` | Período (`monthly`, `yearly`, `custom`). |
 | `currency` | `text` | NO | `'USD'` | Moneda congelada ISO 4217. |
 | `amount` | `numeric(12,2)` | NO | `0.00` | Importe congelado (snapshot comercial). |
+| `plan_snapshot` | `jsonb` | NO | — | Snapshot inmutable de las condiciones del plan al crear la suscripción (límites, funcionalidades, restricciones y versión/identificación comercial). |
 | `trial_starts_at` | `timestamptz` | SÍ | `NULL` | Inicio de prueba. |
 | `trial_ends_at` | `timestamptz` | SÍ | `NULL` | Fin de prueba. |
 | `current_period_starts_at` | `timestamptz` | SÍ | `NULL` | Inicio del período actual. |
@@ -351,7 +356,28 @@ Este documento especifica de forma completa las siete tablas del **Bloque F** en
   - `chk_subscriptions_trial_dates`: `trial_starts_at IS NULL OR trial_ends_at IS NULL OR trial_ends_at >= trial_starts_at`
   - `chk_subscriptions_period_dates`: `current_period_starts_at IS NULL OR current_period_ends_at IS NULL OR current_period_ends_at >= current_period_starts_at`
   - `chk_subscriptions_cancelled_coherence`: `(status = 'cancelled' AND cancelled_at IS NOT NULL) OR (status <> 'cancelled' AND (cancel_at_period_end = true OR cancelled_at IS NULL))`
+  - `chk_subscriptions_plan_snapshot_obj`: `jsonb_typeof(plan_snapshot) = 'object'`
   - `chk_subscriptions_metadata_obj`: `jsonb_typeof(metadata) = 'object'`
+- **Estructura y uso de `plan_snapshot` (snapshot comercial en el MVP):**
+  - Se genera **una sola vez al crear la suscripción** copiando la configuración vigente de `plans` (sin sistema complejo de versionado de planes):
+    ```json
+    {
+      "plan_code": "pro",
+      "plan_name": { "es": "Pro", "en": "Pro", "pt": "Pro" },
+      "limits": {
+        "max_properties": 10,
+        "max_units": 30,
+        "max_users": 10,
+        "max_bookings_per_month": null
+      },
+      "features": { "ai_concierge": true, "ical_sync": true },
+      "restrictions": {},
+      "config_version": "2026-12-22",
+      "captured_at": "2026-12-22T16:40:00Z"
+    }
+    ```
+  - **Inmutabilidad histórica:** no se actualiza automáticamente cuando cambie `plans`; un trigger o política de backend impide sobrescribir `plan_snapshot` en actualizaciones ordinarias.
+  - **Consulta de condiciones contratadas:** para evaluar límites, funcionalidades habilitadas y condiciones históricas de una suscripción existente, el backend consulta `subscriptions.plan_snapshot` (junto con `amount` y `currency`) en lugar de leer los valores actuales de `plans`.
 - **Índices:**
   - `idx_subscriptions_org_status` sobre `(organization_id, status)`
   - `idx_subscriptions_period_ends` sobre `(current_period_ends_at)` `WHERE status IN ('trialing', 'active', 'past_due')`
@@ -379,8 +405,8 @@ Este documento especifica de forma completa las siete tablas del **Bloque F** en
 ### Verificación contra Bloques A–E
 - **Bloque A (aprobado):** compatibilidad completa con `organizations(id)`, `user_profiles(id)` y `organization_memberships(id, organization_id)`.
 - **Bloque B (aprobado):** compatibilidad completa con `properties(id, organization_id)` y la función `app_private.is_published_property` / `app_private.is_valid_localized_text`.
-- **Bloque C (aprobado):** compatibilidad con `guests(id, organization_id)` y `bookings(id, organization_id)`.
-  - **Prerrequisito DDL detectado (no se modifica Bloque C unilateralmente):** para soportar la FK compuesta estricta `(guest_access_token_id, organization_id, booking_id)` desde `concierge_conversations`, en la implementación SQL se deberá agregar **`UNIQUE (id, organization_id, booking_id)`** en `guest_access_tokens` (Bloque C).
+- **Bloque C (aprobado):** compatibilidad con `guests(id, organization_id)`, `bookings(id, organization_id)` y `guest_access_tokens(id, organization_id, booking_id)`.
+  - **Ajuste de compatibilidad documentado en Bloque C:** se agregó formalmente la clave candidata `UNIQUE (id, organization_id, booking_id)` en `guest_access_tokens` dentro de `PHASE_2_3_2_DATABASE_SCHEMA_BLOCK_C_PRD.md` para soportar la FK compuesta de `concierge_conversations`, sin alterar reglas de negocio ni estructura funcional del Bloque C.
 - **Bloques D y E (*en revisión, no asumidos como aprobados*):** `integration_events` está claramente separado de `calendar_sync_logs` (Bloque D), y `audit_logs` puede registrar eventos sobre `operational_tasks` e `incidents` (Bloque E) vía `(entity_type, entity_id)`.
 
 ### Decisiones técnicas precisadas en este documento
